@@ -51,11 +51,7 @@ func Start(cfg Config) *http.Server {
 	mux.HandleFunc("/health", handleHealth)
 	mux.HandleFunc("/health/ready", handleHealthReady(cfg.Resolver))
 	mux.HandleFunc("/errors", handleErrors(cfg.ErrorBuffer, token))
-	mux.HandleFunc("/debug/pprof/", pprof.Index)
-	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
-	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
-	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
-	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	registerProfilingHandlers(mux, token)
 	mux.Handle("/metrics", handleMetrics(cfg.Resolver))
 	mux.HandleFunc("/blocklists/reload", rateLimitHandler(handleBlocklistsReload(cfg.Blocklist, cfg.Resolver, cfg.ConfigPath, token), rate.Every(10*time.Second), 2))
 	mux.HandleFunc("/blocklists/stats", handleBlocklistsStats(cfg.Blocklist, token))
@@ -126,6 +122,25 @@ func authorize(token string, r *http.Request) bool {
 		return true
 	}
 	return false
+}
+
+func registerProfilingHandlers(mux *http.ServeMux, token string) {
+	if token == "" {
+		return
+	}
+	profiles := http.NewServeMux()
+	profiles.HandleFunc("/debug/pprof/", pprof.Index)
+	profiles.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	profiles.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	profiles.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	profiles.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	mux.HandleFunc("/debug/pprof/", func(w http.ResponseWriter, r *http.Request) {
+		if !authorize(token, r) {
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized"})
+			return
+		}
+		profiles.ServeHTTP(w, r)
+	})
 }
 
 func extractSyncToken(r *http.Request) string {
