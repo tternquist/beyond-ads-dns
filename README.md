@@ -44,7 +44,7 @@ If you cannot use Docker, you can run the resolver and its dependencies manually
 
 **Prerequisites:**
 
-- **Go 1.24+** (to build the binary)
+- **Go 1.26.11+** (to build the binary)
 - **Redis** (required for DNS cache)
 - **ClickHouse** (optional; disable with `query_store.enabled: false` in config)
 
