@@ -29,9 +29,14 @@ jobs:
     steps:
       - name: Validate and normalize version
         id: version
+        env:
+          VER: ${{ inputs.version }}
         run: |
-          VER="${{ inputs.version }}"
           [[ "$VER" == v* ]] || VER="v$VER"
+          if [[ ! "$VER" =~ ^v[A-Za-z0-9_.-]{0,127}$ ]]; then
+            echo "::error::Version must be a valid Docker tag"
+            exit 1
+          fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "Promoting $VER to appliance"
 
@@ -52,9 +57,10 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Promote to appliance tag
+        env:
+          VER: ${{ steps.version.outputs.version }}
         run: |
           IMAGE="ghcr.io/${{ github.repository }}"
-          VER="${{ steps.version.outputs.version }}"
 
           # Verify the versioned image exists (fail fast if not)
           if ! docker buildx imagetools inspect $IMAGE:$VER >/dev/null 2>&1; then

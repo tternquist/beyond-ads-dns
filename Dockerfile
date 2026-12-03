@@ -2,7 +2,7 @@
 # Combined image: DNS resolver + metrics API
 
 # --- Go DNS binary ---
-FROM golang:1.24-alpine AS go-build
+FROM golang:1.26-alpine AS go-build
 ARG TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./

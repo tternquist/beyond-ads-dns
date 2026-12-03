@@ -77,6 +77,32 @@ func TestAuthorize_BearerTokenWithWhitespace(t *testing.T) {
 	}
 }
 
+func TestProfilingRequiresControlToken(t *testing.T) {
+	for _, tc := range []struct {
+		name, token, path, authorization string
+		want                             int
+	}{
+		{"disabled without a configured token", "", "/debug/pprof/", "", http.StatusNotFound},
+		{"index requires authentication", "secret", "/debug/pprof/", "", http.StatusUnauthorized},
+		{"named profile requires authentication", "secret", "/debug/pprof/heap", "", http.StatusUnauthorized},
+		{"CPU profiling requires authentication", "secret", "/debug/pprof/profile", "", http.StatusUnauthorized},
+		{"incorrect token is rejected", "secret", "/debug/pprof/cmdline", "Bearer wrong", http.StatusUnauthorized},
+		{"valid token permits profiling", "secret", "/debug/pprof/cmdline", "Bearer secret", http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			registerProfilingHandlers(mux, tc.token)
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			req.Header.Set("Authorization", tc.authorization)
+			recorder := httptest.NewRecorder()
+			mux.ServeHTTP(recorder, req)
+			if recorder.Code != tc.want {
+				t.Errorf("status = %d, want %d", recorder.Code, tc.want)
+			}
+		})
+	}
+}
+
 // --- extractSyncToken ---
 
 func TestExtractSyncToken_Bearer(t *testing.T) {
