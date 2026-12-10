@@ -6,6 +6,8 @@ The Go control server exposes HTTP endpoints for managing the DNS resolver. The 
 
 The control server listens on the address configured in `control.listen` (default: `0.0.0.0:8081`). The Node.js server uses `DNS_CONTROL_URL` to reach it.
 
+The Docker Compose examples publish port `8081` on `127.0.0.1` on the Docker host. For access from another host, such as a sync replica, configure a strong `control.token` and set the matching `DNS_CONTROL_TOKEN` for the metrics API before publishing the port on a trusted interface. Restrict access to the clients that need it.
+
 ## Authentication
 
 When `control.token` is set, protected endpoints require one of:
