@@ -1,0 +1,45 @@
+name: Security review checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.head_ref == 'codex/node24-security-review' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Audit Go sources
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Audit npm lockfiles
+        if: always()
+        run: |
+          result=0
+          for project in web/server web/client; do
+            npm --prefix "$project" audit --package-lock-only --ignore-scripts || result=1
+          done
+          exit "$result"
+  images:
+    if: github.head_ref == 'codex/node24-security-review' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build both Dockerfiles and verify their runtime
+        run: |
+          docker build -t beyond-ads-dns:security-test .
+          docker build -f web/server/Dockerfile -t beyond-ads-web:security-test .
+          for image in beyond-ads-dns beyond-ads-web; do
+            docker run --rm --entrypoint node "$image:security-test" -e 'if (process.versions.node.split(".")[0] !== "24") process.exit(1); console.log(process.version)'
+          done
