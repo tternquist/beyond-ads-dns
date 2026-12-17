@@ -1,4 +1,4 @@
-FROM node:20-alpine AS client-build
+FROM node:24-alpine AS client-build
 
 WORKDIR /app/client
 
@@ -8,7 +8,7 @@ RUN npm ci
 COPY web/client .
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
