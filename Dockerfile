@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags "-s -w" -o /out/beyond-ads-dns ./cmd/beyond-ads-dns
 
 # --- React client build ---
-FROM node:20-alpine AS client-build
+FROM node:24-alpine AS client-build
 WORKDIR /app/client
 COPY web/client/package.json web/client/package-lock.json ./
 RUN npm ci
@@ -20,7 +20,7 @@ COPY web/client .
 RUN npm run build
 
 # --- Final image ---
-FROM node:20-alpine
+FROM node:24-alpine
 
 RUN apk add --no-cache libcap \
     && adduser -D -g "" app \
