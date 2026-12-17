@@ -663,7 +663,7 @@ environment:
   - HTTPS_PORT=443
 ```
 
-Mount the certificate files into the container. Alternatively, use a reverse proxy (nginx, Traefik) for TLS termination.
+Mount the certificate files into the container. If you use a reverse proxy such as nginx or Traefik, set `TRUSTED_PROXIES` to a comma-separated list of the proxy IP addresses or CIDR ranges that can connect to the app. Configure the proxy to replace incoming `X-Forwarded-For` and `X-Forwarded-Proto` headers with its own values. Direct deployments can leave `TRUSTED_PROXIES` unset.
 
 ## Performance testing
 

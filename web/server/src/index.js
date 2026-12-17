@@ -233,7 +233,8 @@ export function createApp(options = {}) {
   const startTimestamp = new Date().toISOString();
   const app = express();
 
-  app.set("trust proxy", 1);
+  const trustedProxies = (options.trustedProxies ?? process.env.TRUSTED_PROXIES)?.trim();
+  app.set("trust proxy", trustedProxies || false);
 
   if (isLetsEncryptEnabled() && !isLetsEncryptDnsChallenge()) {
     app.get("/.well-known/acme-challenge/:token", (req, res) => {

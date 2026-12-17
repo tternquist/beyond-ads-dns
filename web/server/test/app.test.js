@@ -19,6 +19,23 @@ async function withServer(app, handler) {
   }
 }
 
+test("ignores forwarding metadata by default", () => {
+  const { app } = createApp({ trustedProxies: "", clickhouseEnabled: false });
+  const trustProxy = app.get("trust proxy fn");
+  assert.equal(trustProxy("203.0.113.9", 0), false);
+});
+
+test("trusts forwarding metadata only from configured proxies", () => {
+  const { app } = createApp({
+    trustedProxies: "192.0.2.0/28, 2001:db8::1",
+    clickhouseEnabled: false,
+  });
+  const trustProxy = app.get("trust proxy fn");
+  assert.equal(trustProxy("192.0.2.4", 0), true);
+  assert.equal(trustProxy("2001:db8::1", 0), true);
+  assert.equal(trustProxy("192.0.2.19", 0), false);
+});
+
 test("serves index.html from static dir fallback", async () => {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "metrics-ui-"));
   const indexPath = path.join(tempDir, "index.html");
